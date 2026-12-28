@@ -1,31 +1,115 @@
-# SvR 2008 — macOS Apple Silicon
+<p align="center">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-13.3%2B-black">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-M1%2B-blue">
+  <img alt="60 fps" src="https://img.shields.io/badge/60%20fps-Metal-red">
+  <img alt="Bring your own ISO" src="https://img.shields.io/badge/bring%20your%20own-ISO-grey">
+</p>
 
-Play WWE SmackDown vs. Raw 2008 natively on Apple Silicon Macs at 60fps
-(bring your own Xbox 360 ISO).
+# SvR 2008 on macOS
 
-macOS port of nefariousjosiah's WWE-SVR2008-RECOMP, following the same
-playbook as the SvR 2009 macOS port. Native renderer via Vulkan → MoltenVK
-→ Metal, borderless fullscreen, macOS Game Mode.
+Play **WWE SmackDown vs. Raw 2008** natively on an Apple Silicon Mac — no
+emulator, no CrossOver, **60 fps** in fullscreen.
+
+This builds [nefariousjosiah's SvR 2008 recomp](https://github.com/nefariousjosiah/WWE-SVR2008-RECOMP)
+from source on your Mac, using **your own Xbox 360 disc image**. The native
+renderer runs through Vulkan → MoltenVK → Metal.
+
+> This repo contains **no game files**. You need your own Xbox 360 disc of
+> the game, ripped to an `.iso`. Please don't ask for or share disc images.
 
 ## Requirements
-- Apple Silicon Mac, macOS 13.3+
-- Xcode Command Line Tools, Homebrew
-- Your own USA/Europe Xbox 360 disc image (~7.8GB)
-  - Title ID: `5451080B`
-  - Media ID: `5E35F037`
-- ~25-35GB free during setup
+
+- Apple Silicon Mac (M1 or newer), macOS 13.3 or newer
+- Xcode Command Line Tools (`xcode-select --install`)
+- [Homebrew](https://brew.sh) — the installer uses it for `cmake`, `ninja`
+  and `python`
+- Your WWE SmackDown vs. Raw 2008 **Xbox 360** disc image (`.iso`, USA or
+  Europe; title ID `5451080B`, media ID `5E35F037`, about 7.8 GB).
+  PS3, Wii, PS2 and PSP versions won't work.
+- Free disk space: aim for **25–35 GB** during the build.
 
 ## Install
-```bash
-./install.sh /path/to/your-svr2008.iso
-```
-One folder: `~/Games/WWE-SVR2008-RECOMP` holds game files, saves and build.
-App packaged to `~/Applications/SvR 2008.app`.
-Shader collection is one-time: play menus + a match in slow dump mode
-(full dump 449 shaders), then the installer builds the native version.
 
-No game files included. Supply your own legally dumped ISO.
+```bash
+git clone https://github.com/prb7m/SVR2008-macOS.git
+cd SVR2008-macOS
+./install.sh ~/Downloads/your-svr2008.iso
+```
+
+Optional second argument chooses where the game folder goes
+(default `~/Games/WWE-SVR2008-RECOMP`):
+
+```bash
+./install.sh ~/Downloads/your-svr2008.iso ~/Games/SvR2008
+```
+
+Then open **SvR 2008** from Spotlight, Launchpad or `~/Applications`.
+
+## What the script does
+
+1. Installs build tools with Homebrew (`cmake`, `ninja`, `python`).
+2. Clones the recomp and applies the macOS fixes.
+3. Fetches the pinned ReXGlue SDK, plume and XenosRecomp, applies the
+   project's patches, and builds the SDK for `mac-arm64`.
+4. Extracts your ISO and recompiles the game code locally.
+5. Builds a slow shader-dump version and opens it so you can collect
+   shaders once (see below).
+6. Builds the native shader cache and the native Apple Silicon game.
+7. Packages `~/Applications/SvR 2008.app`.
+
+## The shader step (one time only)
+
+The native renderer needs shaders collected from your own copy. The
+installer opens a shader-dump build that uses the emulated GPU — around
+**10 fps is normal** there. Play through the menus, start an exhibition
+match, let the entrance play, then quit. A full dump is **449 shaders**.
+After that, the native build runs at 60 fps.
+
+## Why native, not CrossOver?
+
+- The recomp's renderer already speaks Vulkan; on macOS that goes through
+  MoltenVK straight to Metal. No Windows layer, no bottle, no translation
+  of the whole game.
+- Fullscreen is borderless (`SDL_VIDEO_MAC_FULLSCREEN_SPACES=0`), avoiding
+  the black screen native macOS fullscreen Spaces caused unless the Dock
+  was set to auto-hide.
+- macOS Game Mode is enabled in the packaged app.
+- Tested on an M1 MacBook Air: 60 fps fullscreen.
+
+## Controls
+
+A controller works as on the console. Keyboard and mouse are on from the
+start; press **F1** in game for settings and controls, **F2** toggles the
+FPS counter.
+
+## Troubleshooting
+
+- **First entrance hitches briefly:** MoltenVK compiling pipelines. It
+  smooths out immediately; previously used pipelines are pre-compiled in
+  the background on later launches.
+- **Black screen in fullscreen:** make sure you're launching the packaged
+  app, which sets the borderless-fullscreen flag.
+- **Wrong disc pressing:** the recomp needs media ID `5E35F037`. Other
+  pressings will fail to build or crash — check your ISO is the USA or
+  Europe release above.
+- **Build ran out of disk space:** free space and rerun `./install.sh` —
+  completed steps are skipped. After a successful install you can delete
+  your ISO, plus `third_party/`, `out/`, `generated/`, `sdk/` and `logs/`
+  inside the game folder. Keep `assets/` and `userdata/`.
+- **Don't move the game folder** after installing: the app links to its
+  `assets/`. If you do move it, rerun the installer with the new path.
+- Problems with the game itself go to the
+  [port's GitHub](https://github.com/nefariousjosiah/WWE-SVR2008-RECOMP);
+  problems with the Mac setup go to this repo's issues.
+
+## Status
+
+Working and tested end-to-end on an M1 MacBook Air. Reports from other
+Apple Silicon Macs welcome.
 
 ## Credits
-- nefariousjosiah — SvR 2008 recompilation and native renderer
-- macOS support prepared by Muse (Meta AI), tested by prb7m on M1 MacBook Air
+
+The recomp is by [nefariousjosiah](https://github.com/nefariousjosiah),
+built with the ReXGlue SDK. macOS Apple Silicon support was prepared by
+Muse (Meta AI) and tested by prb7m. This repo only automates the macOS
+setup. Not affiliated with THQ, Yuke's, WWE or Microsoft.
