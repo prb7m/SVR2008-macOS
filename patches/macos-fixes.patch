@@ -1,0 +1,41 @@
+diff --git a/cmake/native_renderer.cmake b/cmake/native_renderer.cmake
+index 73bf86e..90951a9 100644
+--- a/cmake/native_renderer.cmake
++++ b/cmake/native_renderer.cmake
+@@ -40,7 +40,7 @@ target_include_directories(svr_native_thirdparty PUBLIC
+ if(WIN32)
+     set(SVR_DXC "${SVR_XENOS_DIR}/thirdparty/dxc-bin/bin/x64/dxc.exe")
+ elseif(APPLE)
+-    set(SVR_DXC "${SVR_XENOS_DIR}/thirdparty/dxc-bin/bin/x64/dxc-macos")
++    set(SVR_DXC "${SVR_XENOS_DIR}/thirdparty/dxc-bin/bin/arm64/dxc-macos")
+ else()
+     set(SVR_DXC "${SVR_XENOS_DIR}/thirdparty/dxc-bin/bin/x64/dxc-linux")
+ endif()
+@@ -142,6 +142,12 @@ function(svr_add_native_renderer target)
+     set_source_files_properties(${SVR_NATIVE_SOURCES} PROPERTIES
+         COMPILE_OPTIONS "-include;${SVR_NATIVE_ROOT}/src/native/svr_d3d_names.h")
+     target_link_libraries(${target} PRIVATE plume svr_native_thirdparty rex::o1heap)
+-    # Linker map: names recompiled functions in crash stacks.
+-    target_link_options(${target} PRIVATE "-Wl,/MAP:${CMAKE_BINARY_DIR}/svr2008.map")
++    if(APPLE)
++        target_link_libraries(${target} PRIVATE iconv)
++    endif()
++    if(WIN32)
++        target_link_options(${target} PRIVATE "-Wl,/MAP:${CMAKE_BINARY_DIR}/svr2008.map")
++    elseif(APPLE)
++        target_link_options(${target} PRIVATE "-Wl,-map,${CMAKE_BINARY_DIR}/svr2008.map")
++    endif()
+ endfunction()
+diff --git a/src/dev/d3d_census.cpp b/src/dev/d3d_census.cpp
+index a5a8752..fb76457 100644
+--- a/src/dev/d3d_census.cpp
++++ b/src/dev/d3d_census.cpp
+@@ -354,7 +354,7 @@ REX_HOOK_RAW(sub_82239CE8) { g_census.Hit(199, ctx); __imp__sub_82239CE8(ctx, ba
+ REX_HOOK_RAW(sub_82239DA8) { g_census.Hit(200, ctx); __imp__sub_82239DA8(ctx, base); }
+ REX_HOOK_RAW(sub_82239DC0) { g_census.Hit(201, ctx); __imp__sub_82239DC0(ctx, base); }
+ REX_HOOK_RAW(sub_82239E18) { g_census.Hit(202, ctx); __imp__sub_82239E18(ctx, base); }
+-REX_HOOK_RAW(sub_82239E68) { g_census.Hit(203, ctx); __imp__sub_82239E68(ctx, base); }
++// sub_82239E68 census hook omitted: already hooked in src/gpu_wait.cpp
+ REX_HOOK_RAW(sub_82239F40) { g_census.Hit(204, ctx); __imp__sub_82239F40(ctx, base); }
+ REX_HOOK_RAW(sub_82239F98) { g_census.Hit(205, ctx); __imp__sub_82239F98(ctx, base); }
+ REX_HOOK_RAW(sub_82239FD8) { g_census.Hit(206, ctx); __imp__sub_82239FD8(ctx, base); }
